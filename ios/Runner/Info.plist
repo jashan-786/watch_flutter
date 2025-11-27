@@ -49,6 +49,10 @@
 	<string>Need Bluetooth to connect to Movesense</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
 	<string>Need Bluetooth to read sensor data</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Need location permission for Bluetooth scanning on iOS 13+</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Need location permission for Bluetooth scanning</string>
 
 </dict>
 </plist>

@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 void main() {
   runApp(const MovesenseApp());
@@ -30,10 +33,31 @@ class MovesenseScanner extends StatefulWidget {
 }
 
 class _MovesenseScannerState extends State<MovesenseScanner> {
+  Future<void> _requestPermissionsAndScan() async {
+    if (Platform.isAndroid) {
+      // Android permissions
+      final permissions = [
+        Permission.bluetoothScan,
+        Permission.bluetoothConnect,
+        Permission.bluetoothAdvertise,
+        Permission.locationWhenInUse,
+      ];
+      await permissions.request();
+    } else if (Platform.isIOS) {
+      // iOS/Apple permissions
+      await Permission.bluetooth.request();
+    }
+
+    // Start scanning after permissions are granted
+    if (mounted) {
+      FlutterBluePlus.startScan(timeout: const Duration(seconds: 5));
+    }
+  }
+
   @override
   void initState() {
     super.initState();
-    FlutterBluePlus.startScan(timeout: const Duration(seconds: 5));
+    _requestPermissionsAndScan();
   }
 
   @override
@@ -94,11 +118,19 @@ class _MovesensePageState extends State<MovesensePage> {
   BluetoothCharacteristic? movesenseChar;
   List<String> logs = [];
   bool isConnected = false;
+  StreamSubscription? _valueSubscription;
 
   @override
   void initState() {
     super.initState();
     connectToDevice();
+  }
+
+  @override
+  void dispose() {
+    _valueSubscription?.cancel();
+    widget.device.disconnect();
+    super.dispose();
   }
 
   Future<void> connectToDevice() async {
@@ -117,7 +149,7 @@ class _MovesensePageState extends State<MovesensePage> {
 
             await c.setNotifyValue(true);
 
-            c.onValueReceived.listen((data) {
+            _valueSubscription = c.onValueReceived.listen((data) {
               final jsonStr = utf8.decode(data);
               try {
                 final decoded = jsonDecode(jsonStr);
